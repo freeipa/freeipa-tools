@@ -1025,6 +1025,7 @@ ipatool release-notes --no-milestones --repo ~/dev/freeipa \
 | `-m`, `--milestone <name>` | Additional milestone(s) to include (repeatable).  Tickets from additional milestones are included only if they also appear in the git log. |
 | `--links` | Include hyperlinks to tickets and commits in the output |
 | `--wiki` | Output MediaWiki format instead of Markdown (default) |
+| `--rst` | Output reStructuredText format instead of Markdown |
 | `--repo <path>` | Path to the git repository (overrides `clean-repo-path` from config) |
 | `--no-milestones` | Skip milestone queries against the issue tracker; only use tickets found in commit messages |
 
@@ -1033,7 +1034,11 @@ ipatool release-notes --no-milestones --repo ~/dev/freeipa \
 By default the output is Markdown with sections: Highlights, Enhancements,
 Known Issues, Bug Fixes, Upgrading, Feedback, Resolved Tickets, and Detailed
 Changelog (grouped by author).  With `--wiki`, the same content is emitted in
-MediaWiki markup.
+MediaWiki markup.  With `--rst`, the output follows the Sphinx conventions
+used by the [freeipa.github.io](https://github.com/freeipa/freeipa.github.io)
+release notes: internal links are relative `:doc:` references and section
+anchors are prefixed with `release-<version>-` (e.g.
+`release-4-12-4-known_issues`) so they stay unique across releases.
 
 When `--links` is given, ticket numbers become clickable links using
 `ticket-url` from the config, commit hashes link via `commit-url`, and
