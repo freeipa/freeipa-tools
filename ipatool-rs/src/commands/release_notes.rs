@@ -731,6 +731,21 @@ fn rst_label(text: &str) -> String {
         .collect()
 }
 
+fn rst_release_label(version: &str, slug: &str) -> String {
+    let tag: String = version
+        .to_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("release-{}-{}", tag, rst_label(slug))
+}
+
 fn rst_heading(text: &str, ch: char) {
     let underline: String = std::iter::repeat_n(ch, text.len()).collect();
     println!("{}", text);
@@ -749,21 +764,19 @@ fn print_rst(
     let title = format!("FreeIPA {}", params.version);
     rst_heading(&title, '=');
     println!();
-    println!(".. raw:: mediawiki");
-    println!();
-    println!("   {{{{ReleaseDate|{}}}}}", params.release_date);
+    println!("Release date: {}", params.release_date);
     println!();
     println!(
         "The FreeIPA team would like to announce FreeIPA {} release!",
         params.version
     );
     println!();
-    println!("It can be downloaded from http://www.freeipa.org/page/Downloads. Builds");
+    println!("It can be downloaded from :doc:`/Downloads`. Builds");
     println!("for Fedora distributions will be available from the official repository");
     println!("soon.");
     println!();
 
-    let label = rst_label(&format!("highlights_in_{}", params.version));
+    let label = rst_release_label(params.version, &format!("highlights_in_{}", params.version));
     println!(".. _{}:", label);
     println!();
     let heading = format!("Highlights in {}", params.version);
@@ -791,7 +804,7 @@ fn print_rst(
     }
     println!();
 
-    println!(".. _known_issues:");
+    println!(".. _{}:", rst_release_label(params.version, "known_issues"));
     println!();
     rst_heading("Known Issues", '~');
     println!();
@@ -804,7 +817,7 @@ fn print_rst(
     }
     println!();
 
-    println!(".. _bug_fixes:");
+    println!(".. _{}:", rst_release_label(params.version, "bug_fixes"));
     println!();
     rst_heading("Bug fixes", '~');
     println!();
@@ -825,7 +838,7 @@ fn print_rst(
     rst_heading("Upgrading", '-');
     println!();
     println!("Upgrade instructions are available on");
-    println!("`Upgrade <https://www.freeipa.org/page/Upgrade>`__ page.");
+    println!(":doc:`Upgrade </page/Upgrade>` page.");
     println!();
 
     rst_heading("Feedback", '-');
@@ -838,7 +851,10 @@ fn print_rst(
     println!("or #freeipa channel on libera.chat.");
     println!();
 
-    println!(".. _resolved_tickets:");
+    println!(
+        ".. _{}:",
+        rst_release_label(params.version, "resolved_tickets")
+    );
     println!();
     rst_heading("Resolved tickets", '-');
     println!();
@@ -847,13 +863,16 @@ fn print_rst(
     }
     println!();
 
-    let label = rst_label(&format!("detailed_changelog_since_{}", params.prev_version));
+    let label = rst_release_label(
+        params.version,
+        &format!("detailed_changelog_since_{}", params.prev_version),
+    );
     println!(".. _{}:", label);
     println!();
     let heading = format!("Detailed changelog since {}", params.prev_version);
     rst_heading(&heading, '-');
     println!();
-    print_changelog_rst(git, fmt);
+    print_changelog_rst(git, params.version, fmt);
 }
 
 fn print_ticket_rst(ticket: &ReleaseTicket, fmt: &FormatConfig<'_>) {
@@ -892,12 +911,12 @@ fn format_rhbz_links_rst(rhbz: &str, bugzilla_bug_url: &str) -> String {
     links.join(", ")
 }
 
-fn print_changelog_rst(git: &GitLogResult, fmt: &FormatConfig<'_>) {
+fn print_changelog_rst(git: &GitLogResult, version: &str, fmt: &FormatConfig<'_>) {
     for author in git.authors.values() {
         if author.commit_indices.is_empty() {
             continue;
         }
-        let label = rst_label(&format!("{}_{}", author.name, author.commit_indices.len()));
+        let label = rst_release_label(version, &author.name);
         println!(".. _{}:", label);
         println!();
         let heading = format!("{} ({})", author.name, author.commit_indices.len());
@@ -1316,5 +1335,39 @@ mod tests {
     fn test_rhbz_rst_no_match() {
         let result = format_rhbz_links_rst("not a url", "https://bz.example.com/");
         assert_eq!(result, "");
+    }
+
+    // ── rst_release_label ──────────────────────────────────────────────────
+
+    #[test]
+    fn test_rst_release_label_section() {
+        assert_eq!(
+            rst_release_label("4.12.4", "known_issues"),
+            "release-4-12-4-known_issues"
+        );
+    }
+
+    #[test]
+    fn test_rst_release_label_author() {
+        assert_eq!(
+            rst_release_label("4.12.4", "Rob Crittenden"),
+            "release-4-12-4-rob_crittenden"
+        );
+    }
+
+    #[test]
+    fn test_rst_release_label_beta_version() {
+        assert_eq!(
+            rst_release_label("4.11.0-beta", "highlights_in_4.11.0-beta"),
+            "release-4-11-0-beta-highlights_in_4.11.0_beta"
+        );
+    }
+
+    #[test]
+    fn test_rst_release_label_prev_version_slug() {
+        assert_eq!(
+            rst_release_label("4.12.4", "detailed_changelog_since_4.12.3"),
+            "release-4-12-4-detailed_changelog_since_4.12.3"
+        );
     }
 }
